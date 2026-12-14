@@ -10,7 +10,7 @@ On start of the game, the plugin will automatically attempt to establish a conne
 Displays your own HP in normal circumstances, until the selected target (or focus target if set) is casting a skill - then it will display the remaining time until that cast timer runs out.
 
 ### Outside of Combat
-Displays your own HP, or the name of the selected target if the serial device supports displaying text. This can be anything from a player character to an NPC or a destination point.
+Displays the name of the selected target (or focus target), if there is one. With no target, the display falls back to the clock, drawn by PhalanxTray from its own time settings.
 
 # Config options
 None. Which device you have (and therefore how many tubes and whether it shows text) is set in the PhalanxTray app, which owns the serial port. The plugin reads that from the tray and adapts what it sends.
@@ -18,7 +18,7 @@ None. Which device you have (and therefore how many tubes and whether it shows t
 ## How it talks to the device
 The plugin does not open the serial port itself. It sends plain-text UDP messages to `127.0.0.1:11001`, and the [PhalanxTray](https://github.com/danskidb/PhalanxTray) app forwards them to the device. Messages look like `SENDDATA|FinalFantasyXIV|<text>`.
 
-Text is sent raw: PhalanxTray folds it to the ASCII the display can render and fits it to the attached model's width. On connect, and on each keepalive, the tray replies with `CAPS|FinalFantasyXIV|<tubes>|<text>` so the plugin knows whether to send a target name or fall back to HP.
+Text is sent raw: PhalanxTray folds it to the ASCII the display can render and fits it to the attached model's width. Each `SENDDATA` starts with a sub-mode: `Wildcard|<text>` for content the plugin manages (HP, cast timer, target name), or `Time` to have the tray draw its clock. On connect, and on each keepalive, the tray replies with `CAPS|FinalFantasyXIV|<tubes>|<text>` so the plugin knows whether to send a target name.
 
 # Installing
 In-game, open `/xlplugins` → Settings → Experimental → Custom Plugin Repositories, and add:

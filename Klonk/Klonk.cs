@@ -195,7 +195,7 @@ namespace Klonk
         {
             if (DalamudContainer.Condition[ConditionFlag.WaitingForDutyFinder] && !DalamudContainer.Condition[ConditionFlag.WaitingForDuty])
             {
-                clockString = $"{lastPoppedDuty} is Ready";
+                clockString = $"Wildcard|{lastPoppedDuty} is Ready";
                 return;
             }
 
@@ -219,19 +219,21 @@ namespace Klonk
                     }
 
                     if (bc.IsCasting)
-                        clockString = (bc.TotalCastTime - bc.CurrentCastTime).ToString("0.00");
+                        clockString = $"Wildcard|{(bc.TotalCastTime - bc.CurrentCastTime).ToString("0.00")}";
                     else
-                        clockString = localPlayer.CurrentHp.ToString();
+                        clockString = $"Wildcard|{localPlayer.CurrentHp}";
                 }
                 else
-                    clockString = localPlayer.CurrentHp.ToString();
+                    clockString = $"Wildcard|{localPlayer.CurrentHp}";
+            }
+            else if (displaySupportsText && currentTarget != null)
+            {
+                clockString = $"Wildcard|{currentTarget.Name.TextValue}";
             }
             else
             {
-                if (displaySupportsText && currentTarget != null)
-                    clockString = currentTarget.Name.TextValue;
-                else
-                    clockString = localPlayer.CurrentHp.ToString();
+                // Nothing to show out of combat: let the tray draw its clock.
+                clockString = "Time";
             }
         }
     }
