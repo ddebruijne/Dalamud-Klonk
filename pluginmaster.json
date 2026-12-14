@@ -1,0 +1,20 @@
+[
+  {
+    "Author": "Danny de Bruijne",
+    "Name": "Klonk",
+    "Punchline": "Displays data on Phalanx-based VFD and Nixie devices",
+    "Description": "Displays data on Phalanx-based VFD and Nixie devices",
+    "InternalName": "Klonk",
+    "AssemblyVersion": "1.0.0.0",
+    "RepoUrl": "https://github.com/ddebruijne/Dalamud-Klonk",
+    "ApplicableVersion": "any",
+    "Tags": [
+      "cool"
+    ],
+    "DalamudApiLevel": 15,
+    "DownloadLinkInstall": "https://github.com/ddebruijne/Dalamud-Klonk/releases/download/v1.0.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/ddebruijne/Dalamud-Klonk/releases/download/v1.0.0.0/latest.zip",
+    "IsHide": false,
+    "IsTestingExclusive": false
+  }
+]
