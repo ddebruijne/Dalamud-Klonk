@@ -6,8 +6,8 @@ Displays Final Fantasy XIV data on Phalanx-based VFD and Nixie devices.
 ## Displayed Data
 On start of the game, the plugin will automatically attempt to establish a connection with the serial device, but can be manually toggled with /klonk.
 
-### In Combat
-Displays your own HP in normal circumstances, until the selected target (or focus target if set) is casting a skill - then it will display the remaining time until that cast timer runs out.
+### Engaged
+When your weapon is drawn or you are in combat, the display shows your own HP, or the remaining cast time of the selected target (or focus target) while it is casting a skill.
 
 ### Outside of Combat
 Displays the name of the selected target (or focus target), if there is one. With no target, the display falls back to the clock, drawn by PhalanxTray from its own time settings.

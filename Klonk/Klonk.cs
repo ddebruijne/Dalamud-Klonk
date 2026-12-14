@@ -205,9 +205,12 @@ namespace Klonk
                 return;
 
             // Send raw content; PhalanxTray folds it to ASCII and fits it to the
-            // display, since it knows the attached model.
+            // display, since it knows the attached model. Show HP and cast timers
+            // when the weapon is drawn or in combat; otherwise the clock (or a
+            // target name) takes over.
             IGameObject? currentTarget = DalamudContainer.TargetManager.FocusTarget != null ? DalamudContainer.TargetManager.FocusTarget : DalamudContainer.TargetManager.Target;
-            if ((localPlayer.StatusFlags & StatusFlags.InCombat) != 0)
+            const StatusFlags engagedFlags = StatusFlags.InCombat | StatusFlags.WeaponOut;
+            if ((localPlayer.StatusFlags & engagedFlags) != 0)
             {
                 if (localPlayer.TargetObject != null && currentTarget != null && currentTarget.ObjectKind == ObjectKind.BattleNpc)
                 {
