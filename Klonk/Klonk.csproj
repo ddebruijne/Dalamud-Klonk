@@ -20,7 +20,7 @@
     <Name>Klonk</Name>
     <Punchline>Displays data on Phalanx-based VFD and Nixie devices</Punchline>
     <Description>Displays data on Phalanx-based VFD and Nixie devices.</Description>
-    <RepoUrl>https://github.com/danskidb/Dalamud-Klonk</RepoUrl>
+    <RepoUrl>https://github.com/ddebruijne/Dalamud-Klonk</RepoUrl>
     <Tags>cool</Tags>
   </PropertyGroup>
 
