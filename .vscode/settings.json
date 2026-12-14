@@ -1,0 +1,10 @@
+{
+    "cSpell.words": [
+        "Dalamud",
+        "Klonk"
+    ],
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+        "*.csproj": "${capture}.csproj.user, packages.lock.json, ${capture}.json"
+    }
+}

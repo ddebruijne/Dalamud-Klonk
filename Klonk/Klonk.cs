@@ -2,11 +2,11 @@
 using Dalamud.Plugin;
 using Dalamud.IoC;
 using System;
-using Dalamud.Game;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
-using Lumina.Excel.GeneratedSheets;
+using Dalamud.Plugin.Services;
+using Lumina.Excel.Sheets;
 using System.Net.Sockets;
 using System.Text;
 using Dalamud.Game.ClientState.Conditions;
@@ -29,16 +29,16 @@ namespace Klonk
         private double timeSinceLastKeepalive = 0;
         private double timeSinceLastSendString = 0;
 
-        public Klonk([RequiredVersion("1.0")] DalamudPluginInterface pluginInterface)
+        public Klonk(IDalamudPluginInterface pluginInterface)
         {
             DalamudContainer.Initialize(pluginInterface);
             udpClient = new UdpClient();
 
             this.Configuration = DalamudContainer.PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
             this.Configuration.Initialize(DalamudContainer.PluginInterface);
-            
+
             this.UI = new KlonkUI(this.Configuration);
-            
+
             DalamudContainer.CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
                 HelpMessage = "Toggles klonk activity"
@@ -58,6 +58,13 @@ namespace Klonk
 
         public void Dispose()
         {
+            DalamudContainer.PluginInterface.UiBuilder.Draw -= DrawUI;
+            DalamudContainer.PluginInterface.UiBuilder.OpenConfigUi -= DrawConfigUI;
+            DalamudContainer.Framework.Update -= OnUpdate;
+            DalamudContainer.ClientState.Login -= OnLogin;
+            DalamudContainer.ClientState.Logout -= OnLogout;
+            DalamudContainer.ClientState.CfPop -= OnDutyFound;
+
             UI.Dispose();
             DeactivateKlonk();
             DalamudContainer.CommandManager.RemoveHandler(CommandName);
@@ -71,12 +78,12 @@ namespace Klonk
                 DeactivateKlonk();
         }
 
-        private string GetPaddedHP(PlayerCharacter p)
+        private string GetPaddedHP(IPlayerCharacter p)
         {
             return p.CurrentHp.ToString().PadLeft(Configuration.AmountTubes, '0');
         }
 
-        private unsafe void OnUpdate(Framework framework)
+        private void OnUpdate(IFramework framework)
         {
             if (!isConnected)
                 return;
@@ -121,17 +128,17 @@ namespace Klonk
             timeSinceLastSendString += framework.UpdateDelta.TotalMilliseconds;
         }
 
-        private unsafe void OnLogin(object sender, System.EventArgs e)
+        private void OnLogin()
         {
             ActivateKlonk();
         }
 
-        private unsafe void OnLogout(object sender, System.EventArgs e)
+        private void OnLogout(int type, int code)
         {
             DeactivateKlonk();
         }
 
-        private void OnDutyFound(object sender, ContentFinderCondition condition)
+        private void OnDutyFound(ContentFinderCondition condition)
         {
             lastPoppedDuty = condition.Name.ToString();
         }
@@ -184,7 +191,7 @@ namespace Klonk
             clockString = string.Empty;
             isConnected = false;
         }
-    
+
         private void GenerateClockString()
         {
             if (DalamudContainer.Condition[ConditionFlag.WaitingForDutyFinder] && !DalamudContainer.Condition[ConditionFlag.WaitingForDuty])
@@ -194,17 +201,20 @@ namespace Klonk
             }
 
             // Separate events based on whether we're in combat or not.
-            PlayerCharacter localPlayer = DalamudContainer.ClientState.LocalPlayer;
-            GameObject currentTarget = DalamudContainer.TargetManager.FocusTarget != null ? DalamudContainer.TargetManager.FocusTarget : DalamudContainer.TargetManager.Target;
+            IPlayerCharacter? localPlayer = DalamudContainer.ObjectTable.LocalPlayer;
+            if (localPlayer == null)
+                return;
+
+            IGameObject? currentTarget = DalamudContainer.TargetManager.FocusTarget != null ? DalamudContainer.TargetManager.FocusTarget : DalamudContainer.TargetManager.Target;
             if ((localPlayer.StatusFlags & StatusFlags.InCombat) != 0)
             {
-                if (localPlayer.TargetObject != null && currentTarget.ObjectKind == ObjectKind.BattleNpc)
+                if (localPlayer.TargetObject != null && currentTarget != null && currentTarget.ObjectKind == ObjectKind.BattleNpc)
                 {
-                    BattleChara bc = (BattleChara)currentTarget;
-                    if (bc == null)
+                    if (currentTarget is not IBattleChara bc)
                     {
-                        DalamudContainer.ChatGui.PrintError("OnUpdate: Could not cast currentTarget to BattleChara!");
+                        DalamudContainer.ChatGui.PrintError("OnUpdate: Could not cast currentTarget to IBattleChara!");
                         DeactivateKlonk();
+                        return;
                     }
 
                     if (bc.IsCasting)

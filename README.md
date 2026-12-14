@@ -18,8 +18,9 @@ Displays your own HP, or the name of the selected target if the serial device su
 - Whether serial device supports text
 
 # Building & Testing
-- Get XIVLauncher, boot the game and verify it works
-- Compile with Visual Studio
-- Boot up FFXIV through XIVLauncher, open dalamud settings, and add the output binary folder to dev plugin locations
+Requires the .NET 10 SDK. The project uses the official `Dalamud.NET.Sdk` (API level 15), so Dalamud's assemblies are pulled in automatically and no manual reference paths are needed.
+
+- Build with `dotnet build Klonk/Klonk.csproj -c Release` (or compile in Visual Studio)
+- Boot up FFXIV through XIVLauncher, open Dalamud settings, and add the output binary folder (`Klonk/bin/Release`) to dev plugin locations
 - If the game runs, on recompile it will hot-reload
 - Debug by attaching to the FFXIV process
