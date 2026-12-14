@@ -2,6 +2,8 @@ name: Release
 
 on:
   push:
+    branches:
+      - master
     tags:
       - 'v*'
   workflow_dispatch:
@@ -11,6 +13,8 @@ permissions:
 
 jobs:
   release:
+    # Skip the commits this workflow itself makes to pluginmaster.json.
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: windows-2022
 
     steps:
@@ -31,8 +35,19 @@ jobs:
           Expand-Archive -Force dalamud.zip "${{ github.workspace }}\dalamud"
           echo "DALAMUD_HOME=${{ github.workspace }}\dalamud" >> $env:GITHUB_ENV
 
+      # Derive a version that increases on every run so Dalamud offers the update.
+      - name: Compute version
+        id: version
+        shell: pwsh
+        run: |
+          "value=1.0.${{ github.run_number }}.0" >> $env:GITHUB_OUTPUT
+
       - name: Build plugin
-        run: dotnet build Klonk/Klonk.csproj --configuration Release
+        run: >
+          dotnet build Klonk/Klonk.csproj --configuration Release
+          -p:Version=${{ steps.version.outputs.value }}
+          -p:AssemblyVersion=${{ steps.version.outputs.value }}
+          -p:FileVersion=${{ steps.version.outputs.value }}
 
       - name: Stage plugin
         shell: pwsh
@@ -43,24 +58,15 @@ jobs:
           Copy-Item "$out/Klonk.json" staging/
           Copy-Item "$out/RJCP.SerialPortStream.dll" staging/
 
-      - name: Read plugin manifest
-        id: manifest
-        shell: pwsh
-        run: |
-          $manifest = Get-Content staging/Klonk.json | ConvertFrom-Json
-          "version=$($manifest.AssemblyVersion)" >> $env:GITHUB_OUTPUT
-
       - name: Zip plugin
         run: Compress-Archive -Path staging/* -DestinationPath latest.zip
 
       - name: Update pluginmaster.json
         shell: pwsh
         run: |
-          $version = "${{ steps.manifest.outputs.version }}"
-          $tag = "v$version"
-          $url = "https://github.com/${{ github.repository }}/releases/download/$tag/latest.zip"
-
+          $url = "https://github.com/${{ github.repository }}/releases/download/latest/latest.zip"
           $manifest = Get-Content staging/Klonk.json | ConvertFrom-Json
+
           $entry = [ordered]@{
             Author               = $manifest.Author
             Name                 = $manifest.Name
@@ -87,11 +93,17 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add pluginmaster.json
-          git diff --staged --quiet || git commit -m "Update pluginmaster.json for ${{ steps.manifest.outputs.version }}"
+          git diff --staged --quiet || git commit -m "Update pluginmaster.json for ${{ steps.version.outputs.value }} [skip ci]"
           git push origin HEAD:master
 
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: latest.zip
-          generate_release_notes: true
+      # Repoint the rolling "latest" tag at this build and refresh its asset.
+      - name: Publish rolling release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host "No existing 'latest' release; creating one." }
+          git tag -f latest
+          git push origin latest --force
+          gh release create latest latest.zip --title "Latest Build" --notes "Automated build ${{ steps.version.outputs.value }} from ${{ github.sha }}"

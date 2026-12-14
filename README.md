@@ -34,4 +34,4 @@ Requires the .NET 10 SDK. The project uses the official `Dalamud.NET.Sdk` (API l
 - If the game runs, on recompile it will hot-reload
 - Debug by attaching to the FFXIV process
 
-To publish a release, bump `<Version>` in `Klonk/Klonk.csproj`, update `AssemblyVersion` and the `DownloadLink*` URLs in `pluginmaster.json` to the new tag, then push a tag matching the version (for example `v1.0.0.0`). The release workflow builds the plugin, attaches `latest.zip` to a GitHub Release, and Dalamud picks it up from the manifest.
+Publishing is automatic. Every push to `master` builds the plugin, generates a version from the workflow run number, and refreshes a rolling `latest` release that `pluginmaster.json` points at. The manifest is committed back to the repo by the action, so Dalamud always offers the newest build. Nothing needs to be tagged or bumped by hand.
