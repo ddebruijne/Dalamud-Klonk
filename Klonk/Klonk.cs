@@ -29,10 +29,16 @@ namespace Klonk
         private double timeSinceLastKeepalive = 0;
         private double timeSinceLastSendString = 0;
 
+        // Reported by PhalanxTray in reply to HELLO/KEEPALIVE. The tray knows the
+        // attached hardware, so it decides what the display can fit; we only need
+        // to know whether it can render text at all.
+        private bool displaySupportsText = true;
+
         public Klonk(IDalamudPluginInterface pluginInterface)
         {
             DalamudContainer.Initialize(pluginInterface);
             udpClient = new UdpClient();
+            udpClient.Client.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
 
             this.Configuration = DalamudContainer.PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
             this.Configuration.Initialize(DalamudContainer.PluginInterface);
@@ -78,9 +84,38 @@ namespace Klonk
                 DeactivateKlonk();
         }
 
-        private string GetPaddedHP(IPlayerCharacter p)
+        private void Send(string message)
         {
-            return p.CurrentHp.ToString().PadLeft(Configuration.AmountTubes, '0');
+            Byte[] data = Encoding.ASCII.GetBytes(message);
+            try
+            {
+                udpClient.Send(data, data.Length, "127.0.0.1", 11001);
+            }
+            catch (Exception e)
+            {
+                DalamudContainer.ChatGui.PrintError(e.ToString());
+            }
+        }
+
+        // PhalanxTray answers HELLO/KEEPALIVE with CAPS|ContentModeId|Tubes|Text.
+        private void PollCapabilities()
+        {
+            while (udpClient.Available > 0)
+            {
+                try
+                {
+                    var remote = new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0);
+                    string response = Encoding.ASCII.GetString(udpClient.Receive(ref remote));
+                    var parts = response.Split('|');
+                    if (parts.Length >= 4 && parts[0] == "CAPS" && parts[1] == "FinalFantasyXIV")
+                        displaySupportsText = parts[3] == "1";
+                }
+                catch (Exception e)
+                {
+                    DalamudContainer.ChatGui.PrintError(e.ToString());
+                    return;
+                }
+            }
         }
 
         private void OnUpdate(IFramework framework)
@@ -88,18 +123,11 @@ namespace Klonk
             if (!isConnected)
                 return;
 
+            PollCapabilities();
+
             if (timeSinceLastKeepalive >= 1000)
             {
-                Byte[] hello = Encoding.ASCII.GetBytes("KEEPALIVE|FinalFantasyXIV");
-                try
-                {
-                    udpClient.Send(hello, hello.Length, "127.0.0.1", 11001);
-                }
-                catch (Exception e)
-                {
-                    DalamudContainer.ChatGui.PrintError(e.ToString());
-                }
-
+                Send("KEEPALIVE|FinalFantasyXIV");
                 timeSinceLastKeepalive = 0;
             }
             timeSinceLastKeepalive += framework.UpdateDelta.TotalMilliseconds;
@@ -110,19 +138,7 @@ namespace Klonk
             if (!clockString.Equals(lastKnownClockString) || timeSinceLastSendString >= 1000)
             {
                 lastKnownClockString = clockString;
-
-                String s = "SENDDATA|FinalFantasyXIV|" + clockString;
-                Byte[] senddata = Encoding.ASCII.GetBytes(s);
-                try
-                {
-                    udpClient.Send(senddata, senddata.Length, "127.0.0.1", 11001);
-                    Console.WriteLine(s);
-                }
-                catch (Exception e)
-                {
-                    DalamudContainer.ChatGui.PrintError(e.ToString());
-                }
-
+                Send("SENDDATA|FinalFantasyXIV|" + clockString);
                 timeSinceLastSendString = 0;
             }
             timeSinceLastSendString += framework.UpdateDelta.TotalMilliseconds;
@@ -158,16 +174,7 @@ namespace Klonk
             if (isConnected)
                 return;
 
-            Byte[] hello = Encoding.ASCII.GetBytes("HELLO|FinalFantasyXIV");
-            try
-            {
-                udpClient.Send(hello, hello.Length, "127.0.0.1", 11001);
-            }
-            catch (Exception e)
-            {
-                DalamudContainer.ChatGui.PrintError(e.ToString());
-            }
-
+            Send("HELLO|FinalFantasyXIV");
             isConnected = true;
         }
 
@@ -177,15 +184,7 @@ namespace Klonk
                 return;
 
             DalamudContainer.ChatGui.Print("Disconnected from klonk.");
-            Byte[] hello = Encoding.ASCII.GetBytes("GOODBYE|FinalFantasyXIV");
-            try
-            {
-                udpClient.Send(hello, hello.Length, "127.0.0.1", 11001);
-            }
-            catch (Exception e)
-            {
-                DalamudContainer.ChatGui.PrintError(e.ToString());
-            }
+            Send("GOODBYE|FinalFantasyXIV");
 
             lastKnownClockString = string.Empty;
             clockString = string.Empty;
@@ -205,6 +204,8 @@ namespace Klonk
             if (localPlayer == null)
                 return;
 
+            // Send raw content; PhalanxTray folds it to ASCII and fits it to the
+            // display, since it knows the attached model.
             IGameObject? currentTarget = DalamudContainer.TargetManager.FocusTarget != null ? DalamudContainer.TargetManager.FocusTarget : DalamudContainer.TargetManager.Target;
             if ((localPlayer.StatusFlags & StatusFlags.InCombat) != 0)
             {
@@ -220,17 +221,17 @@ namespace Klonk
                     if (bc.IsCasting)
                         clockString = (bc.TotalCastTime - bc.CurrentCastTime).ToString("0.00");
                     else
-                        clockString = GetPaddedHP(localPlayer);
+                        clockString = localPlayer.CurrentHp.ToString();
                 }
                 else
-                    clockString = GetPaddedHP(localPlayer);
+                    clockString = localPlayer.CurrentHp.ToString();
             }
             else
             {
-                if (Configuration.SupportsText && currentTarget != null)
+                if (displaySupportsText && currentTarget != null)
                     clockString = currentTarget.Name.TextValue;
                 else
-                    clockString = GetPaddedHP(localPlayer);
+                    clockString = localPlayer.CurrentHp.ToString();
             }
         }
     }

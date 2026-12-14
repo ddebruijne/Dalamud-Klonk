@@ -45,23 +45,11 @@ namespace Klonk
                 return;
             }
 
-            ImGui.SetNextWindowSize(new Vector2(400, 150), ImGuiCond.Always);
+            ImGui.SetNextWindowSize(new Vector2(400, 120), ImGuiCond.Always);
             if (ImGui.Begin("Klonk Config", ref this.settingsVisible,
                 ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
             {
-                int tubes = this.configuration.AmountTubes;
-                if (ImGui.DragInt("Amount Tubes", ref tubes, 1, 0, 10))
-                {
-                    this.configuration.AmountTubes = tubes;
-                    this.configuration.Save();
-                }
-
-                bool txt = this.configuration.SupportsText;
-                if (ImGui.Checkbox("Supports Text", ref txt))
-                {
-                    this.configuration.SupportsText = txt;
-                    this.configuration.Save();
-                }
+                ImGui.TextWrapped("Display settings (tube count and text support) come from the PhalanxTray app, which knows the attached device. Pick your model there.");
             }
             ImGui.End();
         }

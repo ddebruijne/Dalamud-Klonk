@@ -8,8 +8,6 @@ namespace Klonk
     public class Configuration : IPluginConfiguration
     {
         public int Version { get; set; } = 1;
-        public bool SupportsText { get; set; } = true;
-        public int AmountTubes { get; set; } = 8;
 
         /* Config ideas:
          * - In-Combat: Player resource + HP%, Player HP, Enemy HP, enemy casting warning (with blink)

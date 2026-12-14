@@ -13,11 +13,12 @@ Displays your own HP in normal circumstances, until the selected target (or focu
 Displays your own HP, or the name of the selected target if the serial device supports displaying text. This can be anything from a player character to an NPC or a destination point.
 
 # Config options
-- Amount digits 0-10
-- Whether serial device supports text
+None. Which device you have (and therefore how many tubes and whether it shows text) is set in the PhalanxTray app, which owns the serial port. The plugin reads that from the tray and adapts what it sends.
 
 ## How it talks to the device
-The plugin does not open the serial port itself. It broadcasts plain-text UDP messages to `127.0.0.1:11001`, and an external relay process is responsible for forwarding them to the COM port. Messages look like `SENDDATA|FinalFantasyXIV|<text>`.
+The plugin does not open the serial port itself. It sends plain-text UDP messages to `127.0.0.1:11001`, and the [PhalanxTray](https://github.com/danskidb/PhalanxTray) app forwards them to the device. Messages look like `SENDDATA|FinalFantasyXIV|<text>`.
+
+Text is sent raw: PhalanxTray folds it to the ASCII the display can render and fits it to the attached model's width. On connect, and on each keepalive, the tray replies with `CAPS|FinalFantasyXIV|<tubes>|<text>` so the plugin knows whether to send a target name or fall back to HP.
 
 # Installing
 In-game, open `/xlplugins` → Settings → Experimental → Custom Plugin Repositories, and add:
