@@ -56,7 +56,6 @@ jobs:
           New-Item -ItemType Directory -Path staging | Out-Null
           Copy-Item "$out/Klonk.dll" staging/
           Copy-Item "$out/Klonk.json" staging/
-          Copy-Item "$out/RJCP.SerialPortStream.dll" staging/
 
       - name: Zip plugin
         run: Compress-Archive -Path staging/* -DestinationPath latest.zip

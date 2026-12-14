@@ -13,9 +13,11 @@ Displays your own HP in normal circumstances, until the selected target (or focu
 Displays your own HP, or the name of the selected target if the serial device supports displaying text. This can be anything from a player character to an NPC or a destination point.
 
 # Config options
-- Define COM port
 - Amount digits 0-10
 - Whether serial device supports text
+
+## How it talks to the device
+The plugin does not open the serial port itself. It broadcasts plain-text UDP messages to `127.0.0.1:11001`, and an external relay process is responsible for forwarding them to the COM port. Messages look like `SENDDATA|FinalFantasyXIV|<text>`.
 
 # Installing
 In-game, open `/xlplugins` → Settings → Experimental → Custom Plugin Repositories, and add:

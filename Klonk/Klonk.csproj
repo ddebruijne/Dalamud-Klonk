@@ -32,8 +32,4 @@
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
     <DebugType>pdbonly</DebugType>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="SerialPortStream" Version="2.4.0" />
-  </ItemGroup>
 </Project>

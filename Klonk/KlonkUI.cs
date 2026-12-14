@@ -45,17 +45,10 @@ namespace Klonk
                 return;
             }
 
-            ImGui.SetNextWindowSize(new Vector2(400, 200), ImGuiCond.Always);
+            ImGui.SetNextWindowSize(new Vector2(400, 150), ImGuiCond.Always);
             if (ImGui.Begin("Klonk Config", ref this.settingsVisible,
                 ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
             {
-                string comport = this.configuration.SerialPort;
-                if (ImGui.InputTextWithHint("Serial Port", "COM1", ref comport, 5))
-                {
-                    this.configuration.SerialPort = comport;
-                    this.configuration.Save();
-                }
-
                 int tubes = this.configuration.AmountTubes;
                 if (ImGui.DragInt("Amount Tubes", ref tubes, 1, 0, 10))
                 {
